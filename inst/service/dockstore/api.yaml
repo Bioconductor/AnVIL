@@ -13,7 +13,7 @@
     },
     "termsOfService": "https://github.com/dockstore/dockstore-ui2/raw/develop/src/assets/docs/Dockstore_Terms_of_Service.pdf",
     "title": "Dockstore API",
-    "version": "1.18.2"
+    "version": "1.21.0"
   },
   "basePath": "/api",
   "paths": {
@@ -575,6 +575,50 @@
         "summary": "List entries of an organization"
       }
     },
+    "/api/ga4gh/v2/extended/entries": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "default": 0,
+            "description": "Pagination offset",
+            "format": "int32",
+            "in": "query",
+            "minimum": 0,
+            "name": "offset",
+            "type": "integer"
+          },
+          {
+            "default": 100,
+            "description": "Pagination limit",
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "limit",
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved entries",
+            "schema": {
+              "items": {
+                "$ref": "#/definitions/EntryLiteAndVersionName"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "tags": [
+          "extendedGA4GH"
+        ],
+        "description": "Retrieve an abbreviated description and the default version name of each published entry.",
+        "operationId": "getAllEntries"
+      }
+    },
     "/api/ga4gh/v2/extended/entryVersionsToAggregate": {
       "get": {
         "produces": [
@@ -760,6 +804,103 @@
         "description": "This endpoint returns workflows of an organization.",
         "operationId": "workflowsOrgGet",
         "summary": "List workflows of an organization"
+      }
+    },
+    "/api/ga4gh/v2/extended/{id}/aggregatedMetrics": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "A unique identifier of the tool, scoped to this registry, for example `123456`",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "default response",
+            "schema": {
+              "additionalProperties": {
+                "$ref": "#/definitions/Metrics"
+              },
+              "type": "object"
+            }
+          }
+        },
+        "security": [
+          {
+            "BEARER": []
+          }
+        ],
+        "tags": [
+          "extendedGA4GH"
+        ],
+        "description": "This endpoint retrieves aggregated metrics for a tool from all platforms",
+        "operationId": "aggregatedMetricsGetEntry"
+      },
+      "put": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "A unique identifier of the tool, scoped to this registry, for example `123456`",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "A map of aggregated metrics for platforms to set as the version's metrics",
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "additionalProperties": {
+                "$ref": "#/definitions/Metrics"
+              },
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregated metrics added successfully.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "401": {
+            "description": "Credentials not provided or incorrect.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "404": {
+            "description": "The tool cannot be found to add aggregated metrics.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        },
+        "security": [
+          {
+            "BEARER": []
+          }
+        ],
+        "tags": [
+          "extendedGA4GH"
+        ],
+        "description": "This endpoint adds aggregated metrics for a workflow that was executed on a platform",
+        "operationId": "aggregatedMetricsPutEntry",
+        "summary": "Add aggregated execution metrics for a workflow that was executed on a platform."
       }
     },
     "/api/ga4gh/v2/extended/{id}/aiTopicCandidate": {
@@ -1872,7 +2013,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Satellizer successfully posted a new GitHub token to Dockstore",
+            "description": "Allow n2-oauth-client (fork) successfully posted a new GitHub token to Dockstore",
             "schema": {
               "$ref": "#/definitions/Token_Auth"
             }
@@ -1895,7 +2036,7 @@
         "tags": [
           "tokens"
         ],
-        "description": "Allow satellizer to post a new GitHub token to dockstore, used by login, can create new users.",
+        "description": "Allow n2-oauth-client (fork) to post a new GitHub token to dockstore, used by login, can create new users.",
         "operationId": "addToken"
       }
     },
@@ -1908,6 +2049,11 @@
           {
             "in": "query",
             "name": "code",
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "state",
             "type": "string"
           }
         ],
@@ -1938,6 +2084,36 @@
         ],
         "description": "Add a new github.com token, used by accounts page.",
         "operationId": "addGithubToken"
+      }
+    },
+    "/auth/tokens/github/codeChallenge": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Get a PKCE code challenge value",
+            "schema": {
+              "$ref": "#/definitions/ClientPKCE"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "tokens"
+        ],
+        "description": "Get a PKCE code challenge value and store the verifier.",
+        "operationId": "getGitHubCodeChallenge"
       }
     },
     "/auth/tokens/gitlab.com": {
@@ -2246,6 +2422,25 @@
             "in": "query",
             "name": "include",
             "type": "string"
+          },
+          {
+            "default": 10,
+            "description": "Maximum number of results to return",
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "limit",
+            "type": "integer"
+          },
+          {
+            "default": 0,
+            "description": "Offset of the first result to return",
+            "format": "int32",
+            "in": "query",
+            "minimum": 0,
+            "name": "offset",
+            "type": "integer"
           }
         ],
         "responses": {
@@ -2265,6 +2460,113 @@
         "description": "Retrieve all categories.",
         "operationId": "getCategories",
         "summary": "Retrieve all categories."
+      }
+    },
+    "/categories/{categoryId}/entry": {
+      "delete": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "Category ID.",
+            "format": "int64",
+            "in": "path",
+            "name": "categoryId",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "Entry ID.",
+            "format": "int64",
+            "in": "query",
+            "name": "entryId",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully deleted AI-curated entry from category",
+            "schema": {
+              "$ref": "#/definitions/Category"
+            }
+          },
+          "403": {
+            "description": "User is not an owner of the entry, or the entry was not added to the category by AI"
+          },
+          "404": {
+            "description": "Category or entry not found"
+          }
+        },
+        "security": [
+          {
+            "BEARER": []
+          }
+        ],
+        "tags": [
+          "categories"
+        ],
+        "description": "Delete an AI-curated entry from a category. The entry must have been added to the category by AI. Only the owner of the entry may perform this action.",
+        "operationId": "removeAiCuratedEntryFromCategory",
+        "summary": "Delete an AI-curated entry from a category."
+      },
+      "put": {
+        "consumes": [],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "Category ID.",
+            "format": "int64",
+            "in": "path",
+            "name": "categoryId",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "Entry ID.",
+            "format": "int64",
+            "in": "query",
+            "name": "entryId",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "This is here to appease Swagger. It requires PUT methods to have a body, even if it is empty. Please leave it empty.",
+            "in": "body",
+            "name": "body",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully approved AI-curated entry in category",
+            "schema": {
+              "$ref": "#/definitions/Category"
+            }
+          },
+          "403": {
+            "description": "User is not an owner of the entry, or the entry was not added to the category by AI"
+          },
+          "404": {
+            "description": "Category or entry not found"
+          }
+        },
+        "security": [
+          {
+            "BEARER": []
+          }
+        ],
+        "tags": [
+          "categories"
+        ],
+        "description": "Approve an AI-curated entry in a category, changing its curator from AI to human. The entry must have been added to the category by AI. Only the owner of the entry may perform this action.",
+        "operationId": "approveAiCuratedEntryInCategory",
+        "summary": "Approve an AI-curated entry in a category."
       }
     },
     "/categories/{id}": {
@@ -2855,6 +3157,53 @@
         ],
         "description": "Get a published tool.",
         "operationId": "getPublishedContainer"
+      }
+    },
+    "/containers/published/{containerId}/tags/{tagId}": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "Tool to retrieve the tag from",
+            "format": "int64",
+            "in": "path",
+            "name": "containerId",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "Tag to retrieve",
+            "format": "int64",
+            "in": "path",
+            "name": "tagId",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "Comma-delimited list of fields to include: validations",
+            "in": "query",
+            "name": "include",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a non-hidden tag of a published tool by ID",
+            "schema": {
+              "$ref": "#/definitions/Tag"
+            }
+          },
+          "404": {
+            "description": "No published tool with the specified ID has a non-hidden tag with the specified ID"
+          }
+        },
+        "tags": [
+          "containertags"
+        ],
+        "description": "Retrieve a non-hidden tag of a published tool by ID",
+        "operationId": "getPublishedTagById"
       }
     },
     "/containers/registerManual": {
@@ -3696,6 +4045,7 @@
                 "CWL_TEST_JSON",
                 "DOCKSTORE_WDL",
                 "WDL_TEST_JSON",
+                "DOCKSTORE_WORKFLOW_OTHER",
                 "DOCKERFILE",
                 "NEXTFLOW",
                 "NEXTFLOW_CONFIG",
@@ -4415,6 +4765,124 @@
         "operationId": "updateNotification"
       }
     },
+    "/entries/mapTrsToolId": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "TRS tool ID, for example `#workflow/github.com/org/repo`",
+            "in": "query",
+            "name": "trsToolId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved entry ID",
+            "schema": {
+              "$ref": "#/definitions/EntryAndVersionIds"
+            }
+          },
+          "404": {
+            "description": "No published entry corresponds to the TRS tool ID"
+          }
+        },
+        "tags": [
+          "entries"
+        ],
+        "description": "Retrieves the ID of the published entry that corresponds to the specified TRS tool ID.",
+        "operationId": "getEntryIdByTrsToolId"
+      }
+    },
+    "/entries/mapTrsVersionId": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "TRS version ID, of the form `<TRS tool ID>:<version name>`, for example `#workflow/github.com/org/repo:main`",
+            "in": "query",
+            "name": "trsVersionId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved entry and version IDs",
+            "schema": {
+              "$ref": "#/definitions/EntryAndVersionIds"
+            }
+          },
+          "404": {
+            "description": "No published entry and non-hidden version correspond to the TRS version ID"
+          }
+        },
+        "tags": [
+          "entries"
+        ],
+        "description": "Retrieves the IDs of the published entry and non-hidden version that correspond to the specified TRS version ID.",
+        "operationId": "getEntryAndVersionIdsByTrsVersionId"
+      }
+    },
+    "/entries/toCategorize": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "Interval in seconds; entries last categorized at least this many seconds ago are eligible for re-categorization if changed",
+            "format": "int64",
+            "in": "query",
+            "name": "intervalSeconds",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "default": 0,
+            "description": "Pagination offset",
+            "format": "int32",
+            "in": "query",
+            "name": "offset",
+            "type": "integer"
+          },
+          {
+            "default": 100,
+            "description": "Pagination limit",
+            "format": "int32",
+            "in": "query",
+            "name": "limit",
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved entries",
+            "schema": {
+              "items": {
+                "$ref": "#/definitions/EntryLiteAndVersionName"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "BEARER": []
+          }
+        ],
+        "tags": [
+          "entries"
+        ],
+        "description": "Get published entries that are new and uncategorized, or that have changed since last categorization and were last categorized at least intervalSeconds seconds ago.",
+        "operationId": "findEntriesToCategorize"
+      }
+    },
     "/entries/updateLanguageVersions": {
       "post": {
         "produces": [
@@ -4721,6 +5189,7 @@
                   "CWL_TEST_JSON",
                   "DOCKSTORE_WDL",
                   "WDL_TEST_JSON",
+                  "DOCKSTORE_WORKFLOW_OTHER",
                   "DOCKERFILE",
                   "NEXTFLOW",
                   "NEXTFLOW_CONFIG",
@@ -4904,6 +5373,42 @@
         "operationId": "entryCategories"
       }
     },
+    "/entries/{id}/categorySummaries": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "Entry ID",
+            "format": "int64",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved category summaries",
+            "schema": {
+              "items": {
+                "$ref": "#/definitions/CategorySummary"
+              },
+              "type": "array"
+            }
+          },
+          "400": {
+            "description": "Entry must by published"
+          }
+        },
+        "tags": [
+          "entries"
+        ],
+        "description": "Get the category summaries for the entry",
+        "operationId": "entryCategorySummaries"
+      }
+    },
     "/entries/{id}/collections": {
       "get": {
         "produces": [
@@ -4934,6 +5439,92 @@
         ],
         "description": "Get the collections and approved organizations that contain the published entry",
         "operationId": "entryCollections"
+      }
+    },
+    "/entries/{id}/lastCategorizedDate": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "Entry ID",
+            "format": "int64",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved the last categorized date",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        },
+        "security": [
+          {
+            "BEARER": []
+          }
+        ],
+        "tags": [
+          "entries"
+        ],
+        "description": "Get the date of the last categorization of an entry.",
+        "operationId": "getLastCategorizedDate"
+      },
+      "put": {
+        "consumes": [],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "Entry ID",
+            "format": "int64",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "Date in UTC epoch seconds; defaults to now",
+            "format": "int64",
+            "in": "query",
+            "name": "whenSeconds",
+            "type": "integer"
+          },
+          {
+            "description": "This is here to appease Swagger. It requires PUT methods to have a body, even if it is empty. Please leave it empty.",
+            "in": "body",
+            "name": "body",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully set the last categorized date",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        },
+        "security": [
+          {
+            "BEARER": []
+          }
+        ],
+        "tags": [
+          "entries"
+        ],
+        "description": "Set the date of the last categorization of an entry.",
+        "operationId": "setLastCategorizedDate"
       }
     },
     "/entries/{id}/topic": {
@@ -5225,6 +5816,16 @@
             "type": "string"
           },
           {
+            "collectionFormat": "multi",
+            "description": "Filter tools by registry specific tags",
+            "in": "query",
+            "items": {
+              "type": "string"
+            },
+            "name": "tags",
+            "type": "array"
+          },
+          {
             "description": "The image registry that contains the image.",
             "in": "query",
             "name": "registry",
@@ -5264,6 +5865,13 @@
             "description": "Return only checker workflows.",
             "in": "query",
             "name": "checker",
+            "type": "boolean"
+          },
+          {
+            "default": true,
+            "description": "Support for this parameter is optional for tool registries. If false, the `versions` array of each returned tool will be empty. Use `/tools/{id}/versions` to retrieve the versions of a tool. If not specified in the request, versions are included.",
+            "in": "query",
+            "name": "includeVersions",
             "type": "boolean"
           },
           {
@@ -5308,8 +5916,7 @@
     "/ga4gh/trs/v2/tools/{id}": {
       "get": {
         "produces": [
-          "application/json",
-          "text/plain"
+          "application/json"
         ],
         "parameters": [
           {
@@ -5318,6 +5925,13 @@
             "name": "id",
             "required": true,
             "type": "string"
+          },
+          {
+            "default": true,
+            "description": "Support for this parameter is optional for tool registries. If false, the `versions` array of each returned tool will be empty. Use `/tools/{id}/versions` to retrieve the versions of a tool. If not specified in the request, versions are included.",
+            "in": "query",
+            "name": "includeVersions",
+            "type": "boolean"
           }
         ],
         "responses": {
@@ -5359,6 +5973,20 @@
             "name": "id",
             "required": true,
             "type": "string"
+          },
+          {
+            "description": "Start index of paging. Pagination results can be based on numbers or other values chosen by the registry implementor (for example, SHA values). If this exceeds the current result set return an empty set.  If not specified in the request, this will start at the beginning of the results.",
+            "in": "query",
+            "name": "offset",
+            "type": "string"
+          },
+          {
+            "default": 1000,
+            "description": "Amount of records to return in a given page.",
+            "format": "int32",
+            "in": "query",
+            "name": "limit",
+            "type": "integer"
           }
         ],
         "responses": {
@@ -5380,7 +6008,7 @@
         "tags": [
           "GA4GHV20"
         ],
-        "description": "Returns all versions of the specified tool.",
+        "description": "Returns all versions of the specified tool. Results may be paginated using the offset and limit query parameters.",
         "operationId": "toolsIdVersionsGet",
         "summary": "List versions of a tool"
       }
@@ -5511,6 +6139,7 @@
               "PLAIN_WDL",
               "PLAIN_NFL",
               "PLAIN_GALAXY",
+              "PLAIN_GXFORMAT2",
               "PLAIN_SMK",
               "PLAIN_JUPYTER"
             ],
@@ -5581,6 +6210,7 @@
               "PLAIN_WDL",
               "PLAIN_NFL",
               "PLAIN_GALAXY",
+              "PLAIN_GXFORMAT2",
               "PLAIN_SMK",
               "PLAIN_JUPYTER"
             ],
@@ -5736,6 +6366,7 @@
               "PLAIN_WDL",
               "PLAIN_NFL",
               "PLAIN_GALAXY",
+              "PLAIN_GXFORMAT2",
               "PLAIN_SMK",
               "PLAIN_JUPYTER"
             ],
@@ -6817,6 +7448,13 @@
             "name": "collectionId",
             "required": true,
             "type": "integer"
+          },
+          {
+            "default": true,
+            "description": "Reindex entries as necessary. Only admins and curators may set this to false.",
+            "in": "query",
+            "name": "reindex",
+            "type": "boolean"
           }
         ],
         "responses": {
@@ -7070,6 +7708,13 @@
             "in": "query",
             "name": "versionName",
             "type": "string"
+          },
+          {
+            "default": true,
+            "description": "Reindex entry if necessary. Only admins and curators may set this to false.",
+            "in": "query",
+            "name": "reindex",
+            "type": "boolean"
           }
         ],
         "responses": {
@@ -7127,6 +7772,24 @@
             "in": "query",
             "name": "versionId",
             "type": "integer"
+          },
+          {
+            "description": "Curator type.",
+            "enum": [
+              "USER",
+              "DOCKSTORE",
+              "AI"
+            ],
+            "in": "query",
+            "name": "curator",
+            "type": "string"
+          },
+          {
+            "default": true,
+            "description": "Reindex entry if necessary. Only admins and curators may set this to false.",
+            "in": "query",
+            "name": "reindex",
+            "type": "boolean"
           }
         ],
         "responses": {
@@ -10899,6 +11562,53 @@
         "operationId": "getPublicWorkflowVersions"
       }
     },
+    "/workflows/published/{workflowId}/workflowVersions/{workflowVersionId}": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "id of the workflow",
+            "format": "int64",
+            "in": "path",
+            "name": "workflowId",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "id of the workflow version",
+            "format": "int64",
+            "in": "path",
+            "name": "workflowVersionId",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "Comma-delimited list of fields to include: validations, aliases, images, authors, metrics",
+            "in": "query",
+            "name": "include",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a non-hidden version of a published workflow by ID",
+            "schema": {
+              "$ref": "#/definitions/WorkflowVersion"
+            }
+          },
+          "404": {
+            "description": "No published workflow with the specified ID has a non-hidden version with the specified ID"
+          }
+        },
+        "tags": [
+          "workflows"
+        ],
+        "description": "Retrieve a non-hidden version of a published workflow by ID",
+        "operationId": "getPublishedWorkflowVersionById"
+      }
+    },
     "/workflows/registries/{gitRegistry}/organizations/{organization}/repositories/{repositoryName}": {
       "delete": {
         "produces": [
@@ -11700,6 +12410,74 @@
         "operationId": "updateLabels_1"
       }
     },
+    "/workflows/{workflowId}/maxExecutionCountForAllVersions": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "description": "ID of the workflow",
+            "format": "int64",
+            "in": "path",
+            "name": "workflowId",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "Type of time series to include",
+            "enum": [
+              "SECOND",
+              "MINUTE",
+              "HOUR",
+              "DAY",
+              "WEEK",
+              "MONTH",
+              "YEAR"
+            ],
+            "in": "query",
+            "name": "interval",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Number of most recent values to include",
+            "format": "int32",
+            "in": "query",
+            "name": "valueCount",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "description": "Current client time, expressed in UTC Java epoch seconds",
+            "format": "int64",
+            "in": "query",
+            "name": "now",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "default response",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        },
+        "security": [
+          {
+            "BEARER": []
+          }
+        ],
+        "tags": [
+          "workflows"
+        ],
+        "description": "Determine the maximum execution count for all workflow versions.",
+        "operationId": "getMaxExecutionCountForAllVersions"
+      }
+    },
     "/workflows/{workflowId}/maxWeeklyExecutionCountForAnyVersion": {
       "post": {
         "consumes": [
@@ -11745,6 +12523,7 @@
         "tags": [
           "workflows"
         ],
+        "deprecated": true,
         "description": "Determine the maximum weekly execution count for all workflow versions over the specified time range.",
         "operationId": "getMaxWeeklyExecutionCountForAnyVersion"
       }
@@ -12900,6 +13679,7 @@
                 "CWL_TEST_JSON",
                 "DOCKSTORE_WDL",
                 "WDL_TEST_JSON",
+                "DOCKSTORE_WORKFLOW_OTHER",
                 "DOCKERFILE",
                 "NEXTFLOW",
                 "NEXTFLOW_CONFIG",
@@ -13117,7 +13897,7 @@
           "type": "string"
         },
         "displayName": {
-          "maxLength": 50,
+          "maxLength": 90,
           "minLength": 3,
           "pattern": "[\\w ,_\\-&()']*",
           "type": "string"
@@ -13133,12 +13913,20 @@
           "format": "int64",
           "type": "integer"
         },
+        "metadata": {
+          "additionalProperties": {
+            "description": "Arbitrary metadata for this collection, settable only by admins and curators",
+            "type": "string"
+          },
+          "description": "Arbitrary metadata for this collection, settable only by admins and curators",
+          "type": "object"
+        },
         "name": {
           "description": "Name of the collection",
           "example": "alignment",
-          "maxLength": 39,
+          "maxLength": 90,
           "minLength": 3,
-          "pattern": "[a-zA-Z](-?[a-zA-Z\\d]){0,38}",
+          "pattern": "[a-zA-Z](-?[a-zA-Z\\d]){0,89}",
           "type": "string"
         },
         "notebooksLength": {
@@ -13166,6 +13954,8 @@
         "topic": {
           "description": "Short description of the collection",
           "example": "A collection of alignment algorithms",
+          "maxLength": 255,
+          "minLength": 0,
           "type": "string"
         },
         "workflowsLength": {
@@ -13182,6 +13972,17 @@
     },
     "CategorySummary": {
       "properties": {
+        "aiManaged": {
+          "type": "boolean"
+        },
+        "curator": {
+          "enum": [
+            "USER",
+            "DOCKSTORE",
+            "AI"
+          ],
+          "type": "string"
+        },
         "description": {
           "type": "string"
         },
@@ -13191,6 +13992,12 @@
         "id": {
           "format": "int64",
           "type": "integer"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         },
         "name": {
           "type": "string"
@@ -13223,6 +14030,17 @@
         "checksum",
         "type"
       ],
+      "type": "object"
+    },
+    "ClientPKCE": {
+      "properties": {
+        "hashedValue": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "CloudInstance": {
@@ -13294,7 +14112,7 @@
           "type": "string"
         },
         "displayName": {
-          "maxLength": 50,
+          "maxLength": 90,
           "minLength": 3,
           "pattern": "[\\w ,_\\-&()']*",
           "type": "string"
@@ -13310,12 +14128,20 @@
           "format": "int64",
           "type": "integer"
         },
+        "metadata": {
+          "additionalProperties": {
+            "description": "Arbitrary metadata for this collection, settable only by admins and curators",
+            "type": "string"
+          },
+          "description": "Arbitrary metadata for this collection, settable only by admins and curators",
+          "type": "object"
+        },
         "name": {
           "description": "Name of the collection",
           "example": "alignment",
-          "maxLength": 39,
+          "maxLength": 90,
           "minLength": 3,
-          "pattern": "[a-zA-Z](-?[a-zA-Z\\d]){0,38}",
+          "pattern": "[a-zA-Z](-?[a-zA-Z\\d]){0,89}",
           "type": "string"
         },
         "notebooksLength": {
@@ -13343,6 +14169,8 @@
         "topic": {
           "description": "Short description of the collection",
           "example": "A collection of alignment algorithms",
+          "maxLength": 255,
+          "minLength": 0,
           "type": "string"
         },
         "workflowsLength": {
@@ -13364,6 +14192,14 @@
             "$ref": "#/definitions/CategorySummary"
           },
           "type": "array"
+        },
+        "curator": {
+          "enum": [
+            "USER",
+            "DOCKSTORE",
+            "AI"
+          ],
+          "type": "string"
         },
         "dbUpdateDate": {
           "format": "int64",
@@ -13537,6 +14373,9 @@
         "googleScope": {
           "type": "string"
         },
+        "mcpVersion": {
+          "type": "string"
+        },
         "mybinderImportUrl": {
           "type": "string"
         },
@@ -13565,6 +14404,9 @@
           "type": "string"
         },
         "quayIoScope": {
+          "type": "string"
+        },
+        "supportVersion": {
           "type": "string"
         },
         "tagManagerId": {
@@ -13629,6 +14471,11 @@
               "format": "double",
               "type": "number"
             },
+            "median": {
+              "description": "The 50th percentile value from the data points",
+              "format": "double",
+              "type": "number"
+            },
             "minimum": {
               "description": "The minimum value from the data points",
               "format": "double",
@@ -13638,6 +14485,16 @@
               "description": "The number of data points used to calculate the average",
               "format": "int32",
               "type": "integer"
+            },
+            "percentile05th": {
+              "description": "The 05th percentile value from the data points",
+              "format": "double",
+              "type": "number"
+            },
+            "percentile95th": {
+              "description": "The 95th percentile value from the data points",
+              "format": "double",
+              "type": "number"
             },
             "unit": {
               "default": "USD",
@@ -13653,8 +14510,11 @@
       "required": [
         "average",
         "maximum",
+        "median",
         "minimum",
-        "numberOfDataPointsForAverage"
+        "numberOfDataPointsForAverage",
+        "percentile05th",
+        "percentile95th"
       ],
       "type": "object"
     },
@@ -13675,6 +14535,11 @@
               "format": "double",
               "type": "number"
             },
+            "median": {
+              "description": "The 50th percentile value from the data points",
+              "format": "double",
+              "type": "number"
+            },
             "minimum": {
               "description": "The minimum value from the data points",
               "format": "double",
@@ -13684,6 +14549,16 @@
               "description": "The number of data points used to calculate the average",
               "format": "int32",
               "type": "integer"
+            },
+            "percentile05th": {
+              "description": "The 05th percentile value from the data points",
+              "format": "double",
+              "type": "number"
+            },
+            "percentile95th": {
+              "description": "The 95th percentile value from the data points",
+              "format": "double",
+              "type": "number"
             },
             "unit": {
               "description": "The unit of the data points",
@@ -13698,8 +14573,11 @@
       "required": [
         "average",
         "maximum",
+        "median",
         "minimum",
-        "numberOfDataPointsForAverage"
+        "numberOfDataPointsForAverage",
+        "percentile05th",
+        "percentile95th"
       ],
       "type": "object"
     },
@@ -13894,6 +14772,12 @@
         },
         "metadataFromVersion": {
           "$ref": "#/definitions/Version"
+        },
+        "metricsByPlatform": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Metrics"
+          },
+          "type": "object"
         },
         "mode": {
           "enum": [
@@ -14183,6 +15067,12 @@
         "metadataFromVersion": {
           "$ref": "#/definitions/Version"
         },
+        "metricsByPlatform": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Metrics"
+          },
+          "type": "object"
+        },
         "orcidAuthors": {
           "description": "ORCID authors for the entry, retrieved from the default version",
           "items": {
@@ -14262,6 +15152,25 @@
           "uniqueItems": true
         }
       },
+      "type": "object"
+    },
+    "EntryAndVersionIds": {
+      "description": "The Dockstore entry ID and, if applicable, version ID that correspond to a TRS ID",
+      "properties": {
+        "entryId": {
+          "description": "Dockstore entry ID",
+          "format": "int64",
+          "type": "integer"
+        },
+        "versionId": {
+          "description": "Dockstore version ID, present only if a TRS version ID was mapped",
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "entryId"
+      ],
       "type": "object"
     },
     "EntryLite": {
@@ -14399,6 +15308,9 @@
         "apptool": {
           "$ref": "#/definitions/AppTool"
         },
+        "category": {
+          "$ref": "#/definitions/Category"
+        },
         "collection": {
           "$ref": "#/definitions/Collection"
         },
@@ -14451,7 +15363,9 @@
             "PUBLISH_ENTRY",
             "UNPUBLISH_ENTRY",
             "ARCHIVE_ENTRY",
-            "UNARCHIVE_ENTRY"
+            "UNARCHIVE_ENTRY",
+            "APPROVE_IN_CATEGORY",
+            "REMOVE_FROM_CATEGORY"
           ],
           "type": "string"
         },
@@ -14591,6 +15505,11 @@
               "format": "double",
               "type": "number"
             },
+            "median": {
+              "description": "The 50th percentile value from the data points",
+              "format": "double",
+              "type": "number"
+            },
             "minimum": {
               "description": "The minimum value from the data points",
               "format": "double",
@@ -14600,6 +15519,16 @@
               "description": "The number of data points used to calculate the average",
               "format": "int32",
               "type": "integer"
+            },
+            "percentile05th": {
+              "description": "The 05th percentile value from the data points",
+              "format": "double",
+              "type": "number"
+            },
+            "percentile95th": {
+              "description": "The 95th percentile value from the data points",
+              "format": "double",
+              "type": "number"
             },
             "unit": {
               "default": "s",
@@ -14615,8 +15544,11 @@
       "required": [
         "average",
         "maximum",
+        "median",
         "minimum",
-        "numberOfDataPointsForAverage"
+        "numberOfDataPointsForAverage",
+        "percentile05th",
+        "percentile95th"
       ],
       "type": "object"
     },
@@ -14826,6 +15758,53 @@
           "type": "boolean"
         }
       },
+      "type": "object"
+    },
+    "HistogramMetric": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Metric"
+        },
+        {
+          "properties": {
+            "edges": {
+              "description": "List of edge values. Bin number i includes all data values within the interval [edges[i], edges[i + 1])",
+              "items": {
+                "description": "Edge value",
+                "format": "double",
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "frequencies": {
+              "description": "List of frequencies, one per bin.",
+              "items": {
+                "description": "Frequency",
+                "format": "double",
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "id": {
+              "description": "Implementation specific ID for metrics in this webservice",
+              "format": "int64",
+              "type": "integer"
+            },
+            "numberOfSkippedExecutions": {
+              "default": 0,
+              "description": "The number of executions that were skipped during aggregation because they were invalid",
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "description": "Describes a metric that consists of a histogram",
+      "required": [
+        "edges",
+        "frequencies"
+      ],
       "type": "object"
     },
     "Image": {
@@ -15232,6 +16211,11 @@
               "format": "double",
               "type": "number"
             },
+            "median": {
+              "description": "The 50th percentile value from the data points",
+              "format": "double",
+              "type": "number"
+            },
             "minimum": {
               "description": "The minimum value from the data points",
               "format": "double",
@@ -15241,6 +16225,16 @@
               "description": "The number of data points used to calculate the average",
               "format": "int32",
               "type": "integer"
+            },
+            "percentile05th": {
+              "description": "The 05th percentile value from the data points",
+              "format": "double",
+              "type": "number"
+            },
+            "percentile95th": {
+              "description": "The 95th percentile value from the data points",
+              "format": "double",
+              "type": "number"
             },
             "unit": {
               "default": "GB",
@@ -15256,8 +16250,11 @@
       "required": [
         "average",
         "maximum",
+        "median",
         "minimum",
-        "numberOfDataPointsForAverage"
+        "numberOfDataPointsForAverage",
+        "percentile05th",
+        "percentile95th"
       ],
       "type": "object"
     },
@@ -15339,6 +16336,9 @@
         "executionTime": {
           "$ref": "#/definitions/ExecutionTimeMetric"
         },
+        "executionTimeHistogram": {
+          "$ref": "#/definitions/HistogramMetric"
+        },
         "id": {
           "description": "Implementation specific ID for the metrics in this webservice",
           "format": "int64",
@@ -15346,6 +16346,9 @@
         },
         "memory": {
           "$ref": "#/definitions/MemoryMetric"
+        },
+        "monthlyExecutionCounts": {
+          "$ref": "#/definitions/TimeSeriesMetric"
         },
         "weeklyExecutionCounts": {
           "$ref": "#/definitions/TimeSeriesMetric"
@@ -15482,6 +16485,8 @@
           "type": "string"
         },
         "topic": {
+          "maxLength": 255,
+          "minLength": 0,
           "type": "string"
         },
         "users": {
@@ -16065,6 +17070,7 @@
             "CWL_TEST_JSON",
             "DOCKSTORE_WDL",
             "WDL_TEST_JSON",
+            "DOCKSTORE_WORKFLOW_OTHER",
             "DOCKERFILE",
             "NEXTFLOW",
             "NEXTFLOW_CONFIG",
@@ -16457,7 +17463,12 @@
         {
           "properties": {
             "begins": {
-              "description": "Time that the first point was sampled at",
+              "description": "Earliest time represented by this time series",
+              "format": "date-time",
+              "type": "string"
+            },
+            "ends": {
+              "description": "Latest time represented by this time series",
               "format": "date-time",
               "type": "string"
             },
@@ -16474,7 +17485,8 @@
                 "HOUR",
                 "DAY",
                 "WEEK",
-                "MONTH"
+                "MONTH",
+                "YEAR"
               ],
               "type": "string"
             },
@@ -16500,6 +17512,7 @@
       "description": "Describes a metric that consists of a series of data values sampled at evenly-spaced points in time",
       "required": [
         "begins",
+        "ends",
         "interval",
         "values"
       ],
@@ -16637,7 +17650,7 @@
           "type": "string"
         },
         "versions": {
-          "description": "A list of versions for this tool.",
+          "description": "A list of versions for this tool. For tools with many versions, registries may return only a subset of versions here. Use `/tools/{id}/versions` to retrieve the complete, paginated list of versions.",
           "items": {
             "$ref": "#/definitions/ToolVersion"
           },
@@ -16939,6 +17952,10 @@
           "description": "Reports if this tool has a containerfile available. (For Docker-based tools, this would indicate the presence of a Dockerfile)",
           "type": "boolean"
         },
+        "description": {
+          "description": "The description of the tool version. This allows for documentation of a specific tool version as a tool evolves over time.",
+          "type": "string"
+        },
         "descriptor_type": {
           "description": "The type (or types) of descriptors available.",
           "items": {
@@ -16968,12 +17985,12 @@
               ],
               "WDL": [
                 "1.0",
-                "1.0"
+                "1.1"
               ]
             },
             "items": {
               "description": "A map providing information about the language versions used in this tool. The keys should be the same values used in the `descriptor_type` field, and the value should be an array of all the language versions used for the given `descriptor_type`. Depending on the `descriptor_type` (e.g. CWL) multiple version values may be used in a single tool.",
-              "example": "{\"WDL\":[\"1.0\",\"1.0\"],\"CWL\":[\"v1.0.2\"],\"NFL\":[\"DSL2\"]}",
+              "example": "{\"WDL\":[\"1.0\",\"1.1\"],\"CWL\":[\"v1.0.2\"],\"NFL\":[\"DSL2\"]}",
               "type": "string"
             },
             "type": "array"
@@ -16988,7 +18005,7 @@
             ],
             "WDL": [
               "1.0",
-              "1.0"
+              "1.1"
             ]
           },
           "type": "object"
@@ -17348,6 +18365,7 @@
             "CWL_TEST_JSON",
             "DOCKSTORE_WDL",
             "WDL_TEST_JSON",
+            "DOCKSTORE_WORKFLOW_OTHER",
             "DOCKERFILE",
             "NEXTFLOW",
             "NEXTFLOW_CONFIG",
@@ -18027,6 +19045,12 @@
         },
         "metadataFromVersion": {
           "$ref": "#/definitions/Version"
+        },
+        "metricsByPlatform": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Metrics"
+          },
+          "type": "object"
         },
         "mode": {
           "enum": [

@@ -13,7 +13,7 @@ info:
   license:
     name: Apache License Version 2.0
     url: https://github.com/dockstore/dockstore/blob/develop/LICENSE
-  version: 1.20.0
+  version: 1.21.0
 servers:
 - url: /api
   description: Current server when hosted on AWS
@@ -1650,6 +1650,42 @@ paths:
             application/json: {}
       security:
       - BEARER: []
+  /containers/published/{containerId}/tags/{tagId}:
+    get:
+      tags:
+      - containertags
+      description: Retrieve a non-hidden tag of a published tool by ID
+      operationId: getPublishedTagById
+      parameters:
+      - name: containerId
+        in: path
+        description: Tool to retrieve the tag from
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: tagId
+        in: path
+        description: Tag to retrieve
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: include
+        in: query
+        description: "Comma-delimited list of fields to include: validations"
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Get a non-hidden tag of a published tool by ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "404":
+          description: No published tool with the specified ID has a non-hidden tag
+            with the specified ID
   /containers/{containerId}/tags/{tagId}/description:
     get:
       tags:
@@ -2053,6 +2089,31 @@ paths:
                   $ref: "#/components/schemas/EntryLiteAndVersionName"
       security:
       - BEARER: []
+  /entries/mapTrsVersionId:
+    get:
+      tags:
+      - entries
+      description: Retrieves the IDs of the published entry and non-hidden version
+        that correspond to the specified TRS version ID.
+      operationId: getEntryAndVersionIdsByTrsVersionId
+      parameters:
+      - name: trsVersionId
+        in: query
+        description: "TRS version ID, of the form `<TRS tool ID>:<version name>`,\
+          \ for example `#workflow/github.com/org/repo:main`"
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successfully retrieved entry and version IDs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntryAndVersionIds"
+        "404":
+          description: No published entry and non-hidden version correspond to the
+            TRS version ID
   /entries/{alias}/aliases:
     get:
       tags:
@@ -2075,6 +2136,29 @@ paths:
                 $ref: "#/components/schemas/Entry"
       security:
       - BEARER: []
+  /entries/mapTrsToolId:
+    get:
+      tags:
+      - entries
+      description: Retrieves the ID of the published entry that corresponds to the
+        specified TRS tool ID.
+      operationId: getEntryIdByTrsToolId
+      parameters:
+      - name: trsToolId
+        in: query
+        description: "TRS tool ID, for example `#workflow/github.com/org/repo`"
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successfully retrieved entry ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntryAndVersionIds"
+        "404":
+          description: No published entry corresponds to the TRS tool ID
   /entries/{id}/lastCategorizedDate:
     get:
       tags:
@@ -6181,6 +6265,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Workflow"
+  /workflows/published/{workflowId}/workflowVersions/{workflowVersionId}:
+    get:
+      tags:
+      - workflows
+      description: Retrieve a non-hidden version of a published workflow by ID
+      operationId: getPublishedWorkflowVersionById
+      parameters:
+      - name: workflowId
+        in: path
+        description: id of the workflow
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: workflowVersionId
+        in: path
+        description: id of the workflow version
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: include
+        in: query
+        description: "Comma-delimited list of fields to include: validations, aliases,\
+          \ images, authors, metrics"
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Get a non-hidden version of a published workflow by ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkflowVersion"
+        "404":
+          description: No published workflow with the specified ID has a non-hidden
+            version with the specified ID
   /workflows/organization/{organization}/published:
     get:
       tags:
@@ -8442,6 +8563,13 @@ paths:
           - SMK
           - SERVICE
           - JUPYTER
+      - name: tags
+        in: query
+        description: Filter tools by registry specific tags
+        schema:
+          type: array
+          items:
+            type: string
       - name: registry
         in: query
         description: The image registry that contains the image.
@@ -8478,6 +8606,15 @@ paths:
         description: Return only checker workflows.
         schema:
           type: boolean
+      - name: includeVersions
+        in: query
+        description: "Support for this parameter is optional for tool registries.\
+          \ If false, the `versions` array of each returned tool will be empty. Use\
+          \ `/tools/{id}/versions` to retrieve the versions of a tool. If not specified\
+          \ in the request, versions are included."
+        schema:
+          type: boolean
+          default: true
       - name: offset
         in: query
         description: "Start index of paging. Pagination results can be based on numbers\
@@ -8520,6 +8657,15 @@ paths:
         required: true
         schema:
           type: string
+      - name: includeVersions
+        in: query
+        description: "Support for this parameter is optional for tool registries.\
+          \ If false, the `versions` array of each returned tool will be empty. Use\
+          \ `/tools/{id}/versions` to retrieve the versions of a tool. If not specified\
+          \ in the request, versions are included."
+        schema:
+          type: boolean
+          default: true
       responses:
         "200":
           description: A tool.
@@ -8527,16 +8673,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Tool"
-            text/plain:
-              schema:
-                $ref: "#/components/schemas/Tool"
         "404":
           description: The tool can not be found.
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-            text/plain:
               schema:
                 $ref: "#/components/schemas/Error"
       security:
@@ -8546,7 +8686,8 @@ paths:
       tags:
       - GA4GHV20
       summary: List versions of a tool
-      description: Returns all versions of the specified tool.
+      description: Returns all versions of the specified tool. Results may be paginated
+        using the offset and limit query parameters.
       operationId: toolsIdVersionsGet
       parameters:
       - name: id
@@ -8556,6 +8697,21 @@ paths:
         required: true
         schema:
           type: string
+      - name: offset
+        in: query
+        description: "Start index of paging. Pagination results can be based on numbers\
+          \ or other values chosen by the registry implementor (for example, SHA values).\
+          \ If this exceeds the current result set return an empty set.  If not specified\
+          \ in the request, this will start at the beginning of the results."
+        schema:
+          type: string
+      - name: limit
+        in: query
+        description: Amount of records to return in a given page.
+        schema:
+          type: integer
+          format: int32
+          default: 1000
       responses:
         "200":
           description: An array of tool versions.
@@ -11752,6 +11908,22 @@ components:
           $ref: "#/components/schemas/EntryLite"
         versionName:
           type: string
+    EntryAndVersionIds:
+      required:
+      - entryId
+      type: object
+      properties:
+        entryId:
+          type: integer
+          description: Dockstore entry ID
+          format: int64
+        versionId:
+          type: integer
+          description: "Dockstore version ID, present only if a TRS version ID was\
+            \ mapped"
+          format: int64
+      description: "The Dockstore entry ID and, if applicable, version ID that correspond\
+        \ to a TRS ID"
     VersionVerifiedPlatform:
       type: object
       properties:
@@ -12327,6 +12499,8 @@ components:
         deployVersion:
           type: string
         supportVersion:
+          type: string
+        mcpVersion:
           type: string
         cwlParsingLambdaVersion:
           type: string
@@ -13531,7 +13705,9 @@ components:
             if this tool produced the expected result given test data.
         versions:
           type: array
-          description: A list of versions for this tool.
+          description: "A list of versions for this tool. For tools with many versions,\
+            \ registries may return only a subset of versions here. Use `/tools/{id}/versions`\
+            \ to retrieve the complete, paginated list of versions."
           items:
             $ref: "#/components/schemas/ToolVersion"
       description: "A tool (or described tool) is defined as a tuple of a descriptor\
@@ -13604,7 +13780,7 @@ components:
             example:
               WDL:
               - "1.0"
-              - "1.0"
+              - "1.1"
               CWL:
               - v1.0.2
               NFL:
@@ -13617,7 +13793,7 @@ components:
                 \ the language versions used for the given `descriptor_type`. Depending\
                 \ on the `descriptor_type` (e.g. CWL) multiple version values may\
                 \ be used in a single tool."
-              example: "{\"WDL\":[\"1.0\",\"1.0\"],\"CWL\":[\"v1.0.2\"],\"NFL\":[\"\
+              example: "{\"WDL\":[\"1.0\",\"1.1\"],\"CWL\":[\"v1.0.2\"],\"NFL\":[\"\
                 DSL2\"]}"
           description: "A map providing information about the language versions used\
             \ in this tool. The keys should be the same values used in the `descriptor_type`\
@@ -13627,7 +13803,7 @@ components:
           example:
             WDL:
             - "1.0"
-            - "1.0"
+            - "1.1"
             CWL:
             - v1.0.2
             NFL:
@@ -13636,6 +13812,10 @@ components:
           type: boolean
           description: "Reports if this tool has a containerfile available. (For Docker-based\
             \ tools, this would indicate the presence of a Dockerfile)"
+        description:
+          type: string
+          description: The description of the tool version. This allows for documentation
+            of a specific tool version as a tool evolves over time.
         meta_version:
           type: string
           description: "The version of this tool version in the registry. Iterates\
