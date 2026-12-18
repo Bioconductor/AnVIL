@@ -570,65 +570,25 @@ article][DRS] provides more information, though not about DRS in R!
 
 [DRS]: https://support.terra.bio/hc/en-us/articles/360039330211
 
-The following DRS URIs identify a 1000 Genomes VCF file and it's index
+The `drs_stat()`, `drs_access_url()`, and `drs_cp()` functions were
+removed from AnVIL. For DRS operations, use the `drs_hub()` function in
+the [AnVILGCP][] package, which resolves DRS URIs to their location,
+size, and other metadata:
 
-```{r drs-uri-example, eval = has_gcloud}
-uri <- c(
-    vcf = "drs://dg.ANV0/6f633518-f2de-4460-aaa4-a27ee6138ab5",
-    tbi = "drs://dg.ANV0/4fb9e77f-c92a-4deb-ac90-db007dc633aa"
+[AnVILGCP]: https://bioconductor.org/packages/AnVILGCP
+
+```{r drs-hub-example, eval = FALSE}
+library(AnVILGCP)
+drs_urls <- c(
+    "drs://drs.anv0:v2_b3b815c7-b012-37b8-9866-1cb44b597924",
+    "drs://drs.anv0:v2_2823eac3-77ae-35e4-b674-13dfab629dc5"
 )
+tbl <- drs_hub(drs_urls)
 ```
 
-Information about the URIs can be discovered with `drs_stat()`
-
-```{r drs-stat-example, eval = FALSE}
-tbl <- drs_stat(uri)
-## # A tibble: 2 × 9
-##   drs      fileName   size gsUri accessUrl timeUpdated hashes       bucket name
-##   <chr>    <chr>     <dbl> <chr> <chr>     <chr>       <list>       <chr>  <chr>
-## 1 drs://d… NA21144… 7.06e9 gs:/… NA        2020-07-08… <named list> fc-56… CCDG…
-## 2 drs://d… NA21144… 4.08e6 gs:/… NA        2020-07-08… <named list> fc-56… CCDG…
-```
-
-Column names indicate the information that is available, e.g., the
-google object (`gsUri`) and size (`size`) of the object, and the
-object's file name (`fileName`)
-
-`drs_cp()` provides a convenient way to translate DRS URIs to `gs://`
-URIs, and to copy files from their cloud location to the local disk or
-another bucket, e.g.,
-
-```{r drs-cp-example, eval = FALSE}
-drs_cp(uri, "/tmp")     # local temporary directory
-drs_cp(uri, avbucket()) # workspace bucket
-```
-
-`drs_access_url()` translates the DRS URI to a standard HTTPS URI, but
-with additional authentication information embedded. These HTTPS URIs
-are usually time-limited. They can be used like regular HTTPS URIs, e.g,
-
-```{r drs-access-url-example, eval = FALSE}
-suppressPackageStartupMessages({
-    library(VariantAnnotation)
-})
-https <- drs_access_url(uri)
-vcffile <- VcfFile(https[["vcf"]], https[["tbi"]])
-scanVcfHeader(vcffile)
-## class: VCFHeader
-## samples(1): NA21144
-## meta(3): fileformat reference contig
-## fixed(2): FILTER ALT
-## info(16): BaseQRankSum ClippingRankSum ... ReadPosRankSum VariantType
-## geno(11): GT AB ... PL SB
-
-variants <- readVcf(vcffile, param = GRanges("chr1:1-1000000"))
-nrow(variants)
-## [1] 123077
-```
-
-The buckets are both 'requester pays' (see
-`gsutil_requesterpays(uri)`), so these queries are billed to the
-current project.
+Refer to `help("drs_hub", package = "AnVILGCP")` for the columns that
+are returned and for the `user_project` argument, which is needed for
+requester-pays buckets.
 
 # For developers
 
