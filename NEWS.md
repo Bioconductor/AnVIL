@@ -59,6 +59,10 @@ USER VISIBLE CHANGES
 
 - (v 1.21.2) Defunct functions have been removed.
 
+- Remove `drs_stat()`, `drs_access_url()`, and `drs_cp()`, which were
+  deprecated in favor of the AnVILGCP package. Use `drs_hub()` from
+  AnVILGCP instead.
+
 BUG FIXES AND MINOR IMPROVEMENTS
 
 - (v 1.21.10) Update internal API snapshots.
