@@ -1,3 +1,9 @@
+# AnVIL 1.28.0
+
+BUG FIXES AND MINOR IMPROVEMENTS
+
+- Update Dockstore API version to 1.20.2.
+
 # AnVIL 1.26.0
 
 USER VISIBLE CHANGES
